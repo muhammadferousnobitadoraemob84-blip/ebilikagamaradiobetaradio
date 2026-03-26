@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>eBilikAgama Radio</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Custom CSS Animations and Glassmorphism */
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .bg-animated-gradient {
+      background: linear-gradient(-45deg, #ff9a9e, #ff7e5f, #a8e063, #56ab2f);
+      background-size: 400% 400%;
+      animation: gradientMove 15s ease infinite;
+    }
+    @keyframes eq {
+      0%, 100% { height: 4px; }
+      50% { height: 24px; }
+    }
+    .eq-bar {
+      width: 6px;
+      background-color: #10b981;
+      border-radius: 4px;
+      animation: eq 1s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(1) { animation-delay: 0.0s; }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.3s; }
+    
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    }
+    
+    .glass-input {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: white;
+    }
+    .glass-input::placeholder { color: rgba(255,255,255,0.7); }
+    .glass-input:focus { outline: none; border-color: rgba(255,255,255,0.8); background: rgba(255, 255, 255, 0.3); }
+  
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
+
+    .hidden-view { display: none !important; }
+    
+    /* Carousel logic */
+    .slide { opacity: 0; transition: opacity 1s ease-in-out; position: absolute; inset: 0; z-index: 0; }
+    .slide.active { opacity: 1; z-index: 10; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.5); transition: all 0.3s; }
+    .dot.active { background: #34d399; width: 24px; }
+  </style>
+</head>
+<body class="bg-gray-900 text-white font-sans overflow-x-hidden min-h-screen bg-animated-gradient transition-all duration-500">
+  
+  <!-- FAILSAFE ERROR CATCHER (If there's a syntax typo, it shows here instead of blank screen) -->
+  <script>
+    window.addEventListener('error', function(e) {
+      const ls = document.getElementById('loading-screen');
+      if(ls) {
+         ls.innerHTML = '<div style="background:#ef4444; color:white; padding:20px; border-radius:10px; max-width:600px; margin:auto; text-align:center; font-family:sans-serif;"><h2>⚠️ Syntax Error Detected</h2><p>' + e.message + '</p><p>Check line ' + e.lineno + ' in your index.html.</p></div>';
+      }
+    });
+  </script>
+
+  <!-- LOADING SCREEN (With inline styles so it's visible even if Tailwind is blocked) -->
+  <div id="loading-screen" class="min-h-screen flex items-center justify-center bg-gray-900 absolute inset-0 z-50" style="background-color: #111827; color: #ffffff; position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;">
+    <div class="text-center" style="text-align: center;">
+      <div class="w-12 h-12 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" style="border-radius: 50%; width: 48px; height: 48px; border: 4px solid #34d399; border-top-color: transparent; margin: 0 auto 16px auto; animation: spin 1s linear infinite;"></div>
+      <p style="font-family: sans-serif; font-size: 1.1rem;">Loading System...</p>
+    </div>
+  </div>
+
+  <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
+
+  <!-- ========================================== -->
+  <!-- HOMEPAGE VIEW -->
+  <!-- ========================================== -->
+  <div id="view-home" class="container mx-auto px-4 py-6 max-w-6xl flex flex-col min-h-screen hidden-view">
+    
+    <div class="flex justify-between items-center mb-8 gap-4 flex-wrap">
+      <button class="glass-panel px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:bg-white/20 transition-all shadow-lg text-emerald-100">
+        <i data-lucide="bell" class="w-5 h-5"></i> HEBAHAN AKTIVITI TERKINI
+      </button>
+      <button onclick="window.switchView('login')" class="glass-panel px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:bg-white/20 transition-all shadow-lg text-purple-100">
+        <i data-lucide="settings" class="w-5 h-5"></i> ADMINISTRATOR SETTINGS
+      </button>
+    </div>
+
+    <!-- Active Event Banner -->
+    <div id="active-event-banner" class="hidden-view glass-panel rounded-2xl p-4 mb-8 items-center justify-between border-l-4 border-l-red-400 animate-pulse-slow relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-r from-red-500/20 to-transparent"></div>
+      <div class="relative z-10 flex items-center gap-4">
+        <i data-lucide="activity" class="w-8 h-8 text-red-300 animate-bounce"></i>
+        <div>
+          <h3 class="text-red-100 font-bold text-sm tracking-wider">EVENT HAPPENING NOW</h3>
+          <p id="active-event-title" class="text-xl font-extrabold text-white"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 flex-grow">
+      
+      <div class="lg:col-span-2 space-y-8">
+        <!-- Radio Player -->
+        <div class="glass-panel rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 right-0 p-6 opacity-20">
+            <i data-lucide="radio" class="w-32 h-32"></i>
+          </div>
+          
+          <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+            <i data-lucide="radio" class="text-emerald-300"></i> eBilikAgama Live
+          </h2>
+          
+          <div class="bg-black/30 rounded-2xl p-6 mb-6 flex items-center justify-between backdrop-blur-md">
+            <div class="flex items-center gap-6">
+              <button onclick="window.togglePlay()" id="play-btn" class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center transition-all shadow-lg shadow-emerald-500/30">
+                <i data-lucide="play" id="play-icon" class="w-8 h-8 text-white ml-1"></i>
+                <i data-lucide="pause" id="pause-icon" class="w-8 h-8 text-white hidden-view"></i>
+              </button>
+              <div>
+                <div class="text-emerald-300 text-sm font-semibold mb-1 uppercase tracking-wider">Now Playing</div>
+                <div id="now-playing-text" class="text-xl font-bold">Radio eBilikAgama</div>
+              </div>
+            </div>
+
+            <!-- Equalizer -->
+            <div id="equalizer" class="hidden-view flex items-end gap-1 h-8">
+              <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 mb-6 relative">
+            <i data-lucide="volume-2" class="text-gray-300"></i>
+            <div class="flex-1 relative">
+              <div id="volume-glow" class="hidden-view absolute inset-0 bg-emerald-400/20 blur-md rounded-full animate-pulse"></div>
+              <input type="range" min="0" max="100" value="50" class="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer relative z-10" />
+            </div>
+          </div>
+
+          <div class="glass-panel bg-white/5 rounded-xl p-4">
+            <h4 class="text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Previous Tracks</h4>
+            <ul class="space-y-2 text-sm text-gray-200">
+              <li class="flex justify-between items-center opacity-80 hover:opacity-100 transition-opacity">
+                <span>Bacaan Al-Quran Sura Yasin</span><span class="text-xs text-gray-400">08:00 AM</span>
+              </li>
+              <li class="flex justify-between items-center opacity-60 hover:opacity-100 transition-opacity">
+                <span>Zikir Munajat</span><span class="text-xs text-gray-400">07:30 AM</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slider -->
+        <div class="glass-panel rounded-3xl p-6 shadow-xl h-64 relative overflow-hidden group">
+          <div id="slider-container" class="w-full h-full relative">
+            <!-- Slides injected via JS -->
+            <div class="w-full h-full flex flex-col items-center justify-center text-white/50 border-2 border-dashed border-white/20 rounded-2xl">
+              <i data-lucide="image" class="w-12 h-12 mb-2"></i>
+              <p>Tiada Hebahan Semasa</p>
+            </div>
+          </div>
+          <div id="slider-dots" class="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20"></div>
+        </div>
+      </div>
+
+      <!-- Prayer Times -->
+      <div class="space-y-8">
+        <div class="glass-panel rounded-3xl p-6 shadow-xl relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10"></div>
+          
+          <div class="flex items-center gap-3 mb-6">
+            <i data-lucide="calendar" class="text-emerald-300 w-8 h-8"></i>
+            <div>
+              <h2 class="text-xl font-bold">Waktu Solat</h2>
+              <p id="prayer-source-text" class="text-xs text-emerald-100/80">Data: JAKIM (API)</p>
+            </div>
+          </div>
+
+          <div id="prayer-times-container" class="space-y-3 relative z-10">
+            <div class="flex flex-col items-center justify-center py-12 space-y-4">
+              <div class="w-8 h-8 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm opacity-70">Memuat turun waktu solat...</p>
+            </div>
+          </div>
+          
+          <div class="mt-6 pt-4 border-t border-white/10 text-xs text-center opacity-60" id="last-updated-text">
+            UPDATED ON --:--
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- LOGIN MODAL VIEW -->
+  <!-- ========================================== -->
+  <div id="view-login" class="fixed inset-0 flex items-center justify-center p-4 z-50 bg-black/40 backdrop-blur-sm hidden-view">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-8 shadow-2xl relative">
+      <button onclick="window.switchView('home')" class="absolute top-4 right-4 p-2 rounded-full hover:bg-white/20 transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner" id="login-icon-container">
+          <i data-lucide="lock" class="w-8 h-8" id="login-icon"></i>
+          <i data-lucide="user-plus" class="w-8 h-8 hidden-view" id="register-icon"></i>
+        </div>
+        <h2 class="text-2xl font-bold" id="login-title">Log Masuk Admin</h2>
+      </div>
+
+      <div id="auth-error" class="bg-red-500/20 border border-red-500/50 text-red-100 p-3 rounded-xl mb-4 text-sm hidden-view"></div>
+      <div id="auth-success" class="bg-emerald-500/20 border border-emerald-500/50 text-emerald-100 p-3 rounded-xl mb-4 text-sm hidden-view"></div>
+
+      <!-- Login Form -->
+      <form id="form-login" onsubmit="window.handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Username</label>
+          <input type="text" id="login-username" class="w-full glass-input px-4 py-3 rounded-xl" required />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Password</label>
+          <input type="password" id="login-password" class="w-full glass-input px-4 py-3 rounded-xl" required />
+        </div>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 rounded-xl shadow-lg flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-5 h-5"></i> Log Masuk
+        </button>
+        <div class="text-center mt-4">
+          <button type="button" onclick="window.toggleRegisterMode(true)" class="text-sm text-emerald-300 underline">Register as Admin</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" onsubmit="window.handleRegister(event)" class="space-y-3 h-96 overflow-y-auto pr-2 pb-4 hidden-view">
+        <div><label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Nama</label><input type="text" id="reg-nama" class="w-full glass-input px-4 py-2 rounded-xl text-sm" required /></div>
+        <div><label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Kelas</label><input type="text" id="reg-kelas" class="w-full glass-input px-4 py-2 rounded-xl text-sm" required /></div>
+        <div><label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Umur</label><input type="number" id="reg-umur" class="w-full glass-input px-4 py-2 rounded-xl text-sm" required /></div>
+        <div><label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Tahun Lahir</label><input type="number" id="reg-tahun" class="w-full glass-input px-4 py-2 rounded-xl text-sm" required /></div>
+        <div><label class="block text-xs uppercase tracking-wider mb-1 opacity-80">Email</label><input type="email" id="reg-email" class="w-full glass-input px-4 py-2 rounded-xl text-sm" required /></div>
+        <button type="submit" class="w-full bg-purple-500 text-white font-bold py-3 rounded-xl shadow-lg mt-4">Hantar Permohonan</button>
+        <div class="text-center mt-2">
+          <button type="button" onclick="window.toggleRegisterMode(false)" class="text-sm text-purple-300 underline">Kembali ke Log Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- ADMIN PANEL VIEW -->
+  <!-- ========================================== -->
+  <div id="view-admin" class="min-h-screen bg-gray-900/50 p-4 md:p-8 hidden-view">
+    <div class="max-w-6xl mx-auto">
+      <div class="glass-panel rounded-3xl p-6 mb-8 flex justify-between items-center shadow-2xl border-white/10">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-gradient-to-tr from-purple-500 to-indigo-500 rounded-full flex items-center justify-center shadow-lg">
+            <i data-lucide="shield" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold">Admin Panel</h1>
+            <p class="text-sm opacity-70">Welcome, <span id="admin-welcome-name"></span> <span id="admin-role-badge" class="bg-white/20 px-2 py-0.5 rounded text-xs ml-2 uppercase"></span></p>
+          </div>
+        </div>
+        <button onclick="window.handleLogout()" class="bg-red-500/20 hover:bg-red-500/40 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <!-- Sidebar -->
+        <div class="space-y-2" id="admin-sidebar">
+          <button onclick="window.switchAdminTab('radio')" id="tab-btn-radio" class="w-full text-left px-6 py-4 rounded-2xl flex items-center gap-3 transition-all bg-white/20 font-bold border border-white/30"><i data-lucide="radio" class="w-5 h-5"></i> Radio Settings</button>
+          <button onclick="window.switchAdminTab('events')" id="tab-btn-events" class="w-full text-left px-6 py-4 rounded-2xl flex items-center gap-3 transition-all opacity-70 hover:opacity-100 hover:bg-white/10"><i data-lucide="activity" class="w-5 h-5"></i> Live Events</button>
+          <button onclick="window.switchAdminTab('announcements')" id="tab-btn-announcements" class="w-full text-left px-6 py-4 rounded-2xl flex items-center gap-3 transition-all opacity-70 hover:opacity-100 hover:bg-white/10"><i data-lucide="bell" class="w-5 h-5"></i> Hebahan Aktiviti</button>
+          <button onclick="window.switchAdminTab('prayer')" id="tab-btn-prayer" class="w-full text-left px-6 py-4 rounded-2xl flex items-center gap-3 transition-all opacity-70 hover:opacity-100 hover:bg-white/10"><i data-lucide="calendar" class="w-5 h-5"></i> Waktu Solat</button>
+          <button onclick="window.switchAdminTab('approval')" id="tab-btn-approval" class="w-full text-left px-6 py-4 rounded-2xl flex items-center justify-between transition-all opacity-70 hover:opacity-100 hover:bg-white/10 hidden-view">
+            <div class="flex items-center gap-3"><i data-lucide="user-plus" class="w-5 h-5"></i> Kelulusan</div>
+            <span id="pending-count-badge" class="bg-red-500 text-white text-xs px-2 py-1 rounded-full hidden-view">0</span>
+          </button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="md:col-span-3 glass-panel rounded-3xl p-8 shadow-2xl min-h-[500px]">
+          
+          <!-- Radio Settings -->
+          <div id="tab-radio" class="admin-tab">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i data-lucide="radio"></i> Radio Configurations</h2>
+            <div class="space-y-6 max-w-lg">
+              <div>
+                <label class="block text-sm uppercase tracking-wider mb-2 opacity-80">Twitch Channel Username (Optional)</label>
+                <input type="text" id="twitch-input" class="w-full glass-input px-4 py-3 rounded-xl" placeholder="islamic_radio" />
+              </div>
+              <button onclick="window.showConfirmPopup()" class="bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-colors">Simpan Tetapan</button>
+            </div>
+          </div>
+
+          <!-- Events Settings -->
+          <div id="tab-events" class="admin-tab hidden-view">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i data-lucide="activity"></i> Event Happening Now</h2>
+            <form onsubmit="window.handleAddEvent(event)" class="flex gap-4 mb-8">
+              <input type="text" id="event-title-input" placeholder="Nama Event (e.g., Solat Hajat)" class="flex-1 glass-input px-4 py-3 rounded-xl" required />
+              <button type="submit" class="bg-purple-500 hover:bg-purple-400 px-6 rounded-xl font-bold shadow-lg text-white">Tambah</button>
+            </form>
+            <div id="admin-events-list" class="space-y-4"></div>
+          </div>
+
+          <!-- Announcements -->
+          <div id="tab-announcements" class="admin-tab hidden-view">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i data-lucide="bell"></i> Hebahan Aktiviti (Slider)</h2>
+            <form onsubmit="window.handleAddAnnouncement(event)" class="mb-8 space-y-4 max-w-xl">
+              <input type="text" id="ann-title-input" placeholder="Tajuk Hebahan" class="w-full glass-input px-4 py-3 rounded-xl" required />
+              <textarea id="ann-desc-input" placeholder="Penerangan..." class="w-full glass-input px-4 py-3 rounded-xl h-24 resize-none" required></textarea>
+              <button type="submit" class="bg-indigo-500 hover:bg-indigo-400 px-6 py-3 rounded-xl font-bold shadow-lg text-white">Tambah Hebahan</button>
+            </form>
+            <div id="admin-announcements-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Prayer Times Settings -->
+          <div id="tab-prayer" class="admin-tab hidden-view">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i data-lucide="calendar"></i> Tetapan Waktu Solat</h2>
+            <div class="flex gap-4 mb-8">
+              <button onclick="window.setPrayerMode('api')" id="btn-mode-api" class="flex-1 p-6 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 transition-all">
+                <i data-lucide="activity" class="w-8 h-8 mb-2 mx-auto text-emerald-300"></i>
+                <div class="text-center font-bold">Guna API JAKIM</div>
+              </button>
+              <button onclick="window.setPrayerMode('pdf')" id="btn-mode-pdf" class="flex-1 p-6 rounded-2xl border-2 border-white/10 glass-panel hover:bg-white/10 transition-all">
+                <i data-lucide="upload-cloud" class="w-8 h-8 mb-2 mx-auto text-purple-300"></i>
+                <div class="text-center font-bold">Muat Naik PDF</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Approval -->
+          <div id="tab-approval" class="admin-tab hidden-view">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i data-lucide="user-plus"></i> Kelulusan Admin Baru</h2>
+            <div id="admin-approval-list" class="space-y-4"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modals -->
+  <div id="confirm-popup" class="fixed inset-0 flex items-center justify-center p-4 z-[60] bg-black/60 backdrop-blur-sm hidden-view">
+    <div class="glass-panel p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl border border-white/20">
+      <h3 class="text-xl font-bold mb-2">Adakah ini channel anda?</h3>
+      <p class="opacity-70 mb-8 text-sm">Perubahan akan terus dikemaskini.</p>
+      <div class="flex gap-4">
+        <button onclick="window.saveRadioConfig()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 py-3 rounded-xl font-bold text-white">✅ Simpan</button>
+        <button onclick="document.getElementById('confirm-popup').classList.add('hidden-view')" class="flex-1 bg-red-500 hover:bg-red-400 py-3 rounded-xl font-bold text-white">❌ Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="creds-popup" class="fixed inset-0 flex items-center justify-center p-4 z-[60] bg-black/60 backdrop-blur-sm hidden-view">
+    <div class="glass-panel p-8 rounded-3xl max-w-md w-full text-center shadow-2xl border border-emerald-500/50">
+      <div class="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="check" class="w-8 h-8 text-emerald-400"></i>
+      </div>
+      <h3 class="text-xl font-bold mb-2">Admin Diluluskan!</h3>
+      <p class="opacity-70 mb-6 text-sm">Sila salin dan berikan kepada pengguna.</p>
+      <div class="bg-black/40 rounded-xl p-4 mb-6 text-left space-y-2">
+        <div><span class="opacity-50 text-xs uppercase">Username:</span><br/><strong id="gen-username" class="font-mono text-lg"></strong></div>
+        <div><span class="opacity-50 text-xs uppercase">Password:</span><br/><strong id="gen-password" class="font-mono text-lg text-emerald-300"></strong></div>
+      </div>
+      <button onclick="document.getElementById('creds-popup').classList.add('hidden-view')" class="w-full bg-white/20 hover:bg-white/30 py-3 rounded-xl font-bold transition-colors">Tutup</button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- YOUR FIREBASE CONFIGURATION GOES HERE      -->
+  <!-- ========================================== -->
+  <script>
+    // ⚠️ IMPORTANT: PASTE YOUR FIREBASE KEYS INTO THIS OBJECT!
+    // If you don't have this, the website will show an error screen!
+    window.myFirebaseConfig = {
+      // apiKey: "YOUR_API_KEY",
+      // authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      // projectId: "YOUR_PROJECT_ID",
+      // storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      // messagingSenderId: "123456789",
+      // appId: "1:123456789:web:abcdef"
+    };
+  </script>
+
+  <!-- ========================================== -->
+  <!-- VANILLA JAVASCRIPT LOGIC -->
+  <!-- ========================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, getDocs, updateDoc, deleteDoc, onSnapshot, query, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    // --- 1. FIREBASE CONFIGURATION SAFEGUARD ---
+    const isConfigEmpty = !window.myFirebaseConfig || Object.keys(window.myFirebaseConfig).length === 0;
+    const envConfigExists = typeof __firebase_config !== 'undefined';
+
+    // If config is missing, show a huge error instead of a blank screen!
+    if (isConfigEmpty && !envConfigExists) {
+      document.getElementById('loading-screen').innerHTML = `
+        <div style="background: #ef4444; padding: 2rem; border-radius: 1rem; color: white; max-width: 500px; text-align: center; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-family: sans-serif;">
+          <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">⚠️ Firebase Config Missing!</h2>
+          <p style="margin-bottom: 1rem;">The app is stuck because it cannot connect to the database.</p>
+          <p style="padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 0.5rem; text-align: left; font-family: monospace; font-size: 0.9rem;">
+            1. Open index.html in GitHub<br>
+            2. Scroll down to line 364<br>
+            3. Paste your Firebase keys into <code>window.myFirebaseConfig</code>
+          </p>
+        </div>
+      `;
+      throw new Error("Missing Firebase Config");
+    }
+
+    const firebaseConfig = envConfigExists ? JSON.parse(__firebase_config) : window.myFirebaseConfig;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ebilikagama-radio-app';
+
+    const getPublicCol = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const getDocRef = (col, id) => doc(db, 'artifacts', appId, 'public', 'data', col, id);
+
+    // --- 2. GLOBAL STATE ---
+    let state = {
+      user: null,
+      adminUser: null,
+      radio: { isPlaying: false, twitchUsername: '' },
+      events: [],
+      announcements: [],
+      prayerMode: 'api',
+      prayerTimes: null,
+      pendingAdmins: [],
+      currentSlide: 0
+    };
+
+    // --- 3. INITIALIZATION & AUTH ---
+    async function init() {
+      try {
+        lucide.createIcons();
+        updateClock();
+        setInterval(updateClock, 60000);
+      } catch (e) {
+        console.error(e);
+      }
+
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error("Auth init error:", err);
+        // Display Authentication Error on screen (happens if school blocks Firebase)
+        document.getElementById('loading-screen').innerHTML = `
+          <div style="background: #ef4444; padding: 2rem; border-radius: 1rem; color: white; max-width: 500px; text-align: center; font-family: sans-serif;">
+            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">⚠️ Connection Blocked</h2>
+            <p>The app could not connect to Firebase Authentication.</p>
+            <p style="margin-top:1rem; font-size: 0.9rem; opacity: 0.8;">${err.message}</p>
+            <p style="margin-top:1rem; font-size: 0.8rem; opacity: 0.7;">Note: If you are on a school network, it might be blocking the connection.</p>
+          </div>
+        `;
+        return; // Stop execution
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        state.user = user;
+        if (user) {
+          setupListeners();
+          document.getElementById('loading-screen').classList.add('hidden-view');
+          window.switchView('home');
+        } else {
+          document.getElementById('loading-screen').innerHTML = `<div style="color: white; font-family: sans-serif;">Loading failed. Please refresh the page.</div>`;
+        }
+      });
+    }
+
+    // --- 4. DATA LISTENERS ---
+    function setupListeners() {
+      onSnapshot(getDocRef('settings', 'radio'), (snap) => {
+        if (snap.exists()) {
+          state.radio.twitchUsername = snap.data().twitchUsername;
+          document.getElementById('twitch-input').value = state.radio.twitchUsername;
+        }
+      });
+
+      onSnapshot(getPublicCol('events'), (snap) => {
+        state.events = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderEvents();
+      });
+
+      onSnapshot(getPublicCol('announcements'), (snap) => {
+        state.announcements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAnnouncements();
+        startCarousel();
+      });
+
+      onSnapshot(getDocRef('settings', 'prayer_config'), (snap) => {
+        if (snap.exists() && snap.data().source) {
+          state.prayerMode = snap.data().source;
+          updatePrayerUI();
+          if (state.prayerMode === 'api') fetchPrayerTimes();
+        } else {
+          fetchPrayerTimes(); // Default
+        }
+      });
+
+      onSnapshot(getPublicCol('pending_admins'), (snap) => {
+        state.pendingAdmins = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderPendingAdmins();
+      });
+    }
+
+    // --- 5. RENDER FUNCTIONS ---
+    function renderEvents() {
+      const active = state.events.find(e => e.isActive);
+      const banner = document.getElementById('active-event-banner');
+      if (active) {
+        document.getElementById('active-event-title').innerText = active.title;
+        banner.classList.remove('hidden-view');
+        banner.classList.add('flex');
+      } else {
+        banner.classList.add('hidden-view');
+        banner.classList.remove('flex');
+      }
+
+      // Admin Panel List
+      const list = document.getElementById('admin-events-list');
+      list.innerHTML = state.events.map(ev => `
+        <div class="glass-panel p-4 rounded-xl flex items-center justify-between border border-white/10">
+          <div class="font-bold">${ev.title}</div>
+          <button onclick="window.deleteEvent('${ev.id}')" class="p-2 bg-red-500/20 text-red-300 rounded-lg hover:bg-red-500/40"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderAnnouncements() {
+      // Home Slider
+      const container = document.getElementById('slider-container');
+      const dots = document.getElementById('slider-dots');
+      
+      if (state.announcements.length === 0) {
+        container.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center text-white/50 border-2 border-dashed border-white/20 rounded-2xl"><i data-lucide="image" class="w-12 h-12 mb-2"></i><p>Tiada Hebahan Semasa</p></div>`;
+        dots.innerHTML = '';
+      } else {
+        container.innerHTML = state.announcements.map((ann, i) => `
+          <div class="slide ${i === state.currentSlide ? 'active' : ''} flex flex-col justify-end p-6 rounded-2xl" style="background: linear-gradient(to top, rgba(0,0,0,0.8), transparent), url('https://images.unsplash.com/photo-1585036156171-384164a8c675?auto=format&fit=crop&q=80&w=800'); background-size: cover;">
+            <h3 class="text-2xl font-bold text-white mb-2">${ann.title}</h3>
+            <p class="text-gray-200">${ann.description}</p>
+          </div>
+        `).join('');
+        dots.innerHTML = state.announcements.map((_, i) => `<div class="dot ${i === state.currentSlide ? 'active' : ''}"></div>`).join('');
+      }
+
+      // Admin List
+      const list = document.getElementById('admin-announcements-list');
+      list.innerHTML = state.announcements.map(ann => `
+        <div class="glass-panel p-5 rounded-2xl border border-white/10 relative group">
+          <h4 class="font-bold text-lg mb-1">${ann.title}</h4>
+          <p class="text-sm opacity-70 line-clamp-2">${ann.description}</p>
+          <button onclick="window.deleteAnnouncement('${ann.id}')" class="absolute top-4 right-4 p-2 bg-red-500/20 text-red-300 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderPendingAdmins() {
+      const badge = document.getElementById('pending-count-badge');
+      if (state.pendingAdmins.length > 0) {
+        badge.innerText = state.pendingAdmins.length;
+        badge.classList.remove('hidden-view');
+      } else {
+        badge.classList.add('hidden-view');
+      }
+
+      const list = document.getElementById('admin-approval-list');
+      if (state.pendingAdmins.length === 0) {
+        list.innerHTML = '<div class="text-center py-12 opacity-50"><p>Tiada permohonan baharu.</p></div>';
+        return;
+      }
+      list.innerHTML = state.pendingAdmins.map(admin => `
+        <div class="glass-panel p-6 rounded-2xl border border-white/10 flex justify-between items-center gap-4">
+          <div><h4 class="font-bold text-lg">${admin.nama}</h4><p class="text-sm opacity-80">${admin.email}</p></div>
+          <div class="flex gap-2">
+            <button onclick="window.approveAdmin('${admin.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-white px-4 py-2 rounded-xl font-bold"><i data-lucide="check" class="w-4 h-4"></i></button>
+            <button onclick="window.rejectAdmin('${admin.id}')" class="bg-red-500 hover:bg-red-400 text-white px-4 py-2 rounded-xl font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function fetchPrayerTimes() {
+      try {
+        const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Kuala+Lumpur&country=Malaysia&method=11');
+        const data = await res.json();
+        state.prayerTimes = data.data;
+        renderPrayerTimes();
+      } catch (err) {
+        console.error("Failed to fetch prayer times", err);
+      }
+    }
+
+    function renderPrayerTimes() {
+      const container = document.getElementById('prayer-times-container');
+      if (!state.prayerTimes) return;
+      
+      const map = { Fajr: 'Subuh', Dhuhr: 'Zohor', Asr: 'Asar', Maghrib: 'Maghrib', Isha: 'Isyak', Imsak: 'Imsak' };
+      const icons = { Imsak: 'star', Fajr: 'sunrise', Dhuhr: 'sun', Asr: 'sun', Maghrib: 'sunset', Isha: 'moon' };
+      
+      container.innerHTML = ['Imsak', 'Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map(p => `
+        <div class="glass-panel bg-white/5 rounded-xl p-4 flex justify-between items-center">
+          <div class="flex items-center gap-3">
+            <i data-lucide="${icons[p]}" class="w-5 h-5 text-emerald-300"></i>
+            <span class="font-semibold text-lg">${map[p]}</span>
+          </div>
+          <span class="font-bold font-mono text-xl tracking-wide">${state.prayerTimes.timings[p]}</span>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // --- 6. WINDOW EXPORTED FUNCTIONS (FOR HTML ONCLICKS) ---
+    
+    window.switchView = (viewId) => {
+      ['view-home', 'view-login', 'view-admin'].forEach(id => document.getElementById(id).classList.add('hidden-view'));
+      document.getElementById('view-' + viewId).classList.remove('hidden-view');
+      
+      if (viewId === 'admin' && state.adminUser) {
+        document.getElementById('admin-welcome-name').innerText = state.adminUser.nama || state.adminUser.name;
+        document.getElementById('admin-role-badge').innerText = state.adminUser.role;
+        if (state.adminUser.role === 'superadmin') {
+          document.getElementById('tab-btn-approval').classList.remove('hidden-view');
+        } else {
+          document.getElementById('tab-btn-approval').classList.add('hidden-view');
+        }
+      }
+    };
+
+    window.togglePlay = () => {
+      state.radio.isPlaying = !state.radio.isPlaying;
+      document.getElementById('play-icon').classList.toggle('hidden-view');
+      document.getElementById('pause-icon').classList.toggle('hidden-view');
+      document.getElementById('now-playing-text').innerText = state.radio.isPlaying ? "Live Streaming: Tazkirah Pagi" : "Radio eBilikAgama";
+      
+      if (state.radio.isPlaying) {
+        document.getElementById('equalizer').classList.remove('hidden-view');
+        document.getElementById('volume-glow').classList.remove('hidden-view');
+      } else {
+        document.getElementById('equalizer').classList.add('hidden-view');
+        document.getElementById('volume-glow').classList.add('hidden-view');
+      }
+    };
+
+    window.toggleRegisterMode = (isReg) => {
+      const loginForm = document.getElementById('form-login');
+      const regForm = document.getElementById('form-register');
+      const title = document.getElementById('login-title');
+      const iconL = document.getElementById('login-icon');
+      const iconR = document.getElementById('register-icon');
+      
+      if (isReg) {
+        loginForm.classList.add('hidden-view');
+        regForm.classList.remove('hidden-view');
+        title.innerText = "Daftar Admin";
+        iconL.classList.add('hidden-view');
+        iconR.classList.remove('hidden-view');
+      } else {
+        loginForm.classList.remove('hidden-view');
+        regForm.classList.add('hidden-view');
+        title.innerText = "Log Masuk Admin";
+        iconL.classList.remove('hidden-view');
+        iconR.classList.add('hidden-view');
+      }
+      clearMsgs();
+    };
+
+    function clearMsgs() {
+      document.getElementById('auth-error').classList.add('hidden-view');
+      document.getElementById('auth-success').classList.add('hidden-view');
+    }
+    function showMsg(id, msg) {
+      const el = document.getElementById(id);
+      el.innerText = msg;
+      el.classList.remove('hidden-view');
+    }
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      clearMsgs();
+      const u = document.getElementById('login-username').value;
+      const p = document.getElementById('login-password').value;
+
+      if (u === 'muhammadferousadmin' && p === 'muhammadferousadmin2026') {
+        state.adminUser = { role: 'superadmin', name: 'Muhammad Ferous' };
+        window.switchView('admin');
+        document.getElementById('form-login').reset();
+        return;
+      }
+
+      try {
+        const q = query(getPublicCol('approved_admins'));
+        const snap = await getDocs(q);
+        const user = snap.docs.map(d => d.data()).find(x => x.username === u && x.password === p);
+        if (user) {
+          state.adminUser = { ...user, role: 'admin' };
+          window.switchView('admin');
+          document.getElementById('form-login').reset();
+        } else {
+          showMsg('auth-error', "Kredensial tidak sah.");
+        }
+      } catch (err) {
+        showMsg('auth-error', "Ralat pangkalan data.");
+      }
+    };
+
+    window.handleRegister = async (e) => {
+      e.preventDefault();
+      clearMsgs();
+      const data = {
+        nama: document.getElementById('reg-nama').value,
+        kelas: document.getElementById('reg-kelas').value,
+        umur: document.getElementById('reg-umur').value,
+        tahunLahir: document.getElementById('reg-tahun').value,
+        email: document.getElementById('reg-email').value,
+        status: 'pending',
+        timestamp: serverTimestamp()
+      };
+      
+      try {
+        await addDoc(getPublicCol('pending_admins'), data);
+        showMsg('auth-success', "Permohonan dihantar!");
+        document.getElementById('form-register').reset();
+        setTimeout(() => window.toggleRegisterMode(false), 2000);
+      } catch (err) {
+        showMsg('auth-error', "Ralat. Sila pastikan Firebase Config diisi.");
+      }
+    };
+
+    window.handleLogout = () => {
+      state.adminUser = null;
+      window.switchView('home');
+    };
+
+    window.switchAdminTab = (tabId) => {
+      ['radio', 'events', 'announcements', 'prayer', 'approval'].forEach(id => {
+        const el = document.getElementById('tab-' + id);
+        const btn = document.getElementById('tab-btn-' + id);
+        if(el) el.classList.add('hidden-view');
+        if(btn) {
+          btn.classList.remove('bg-white/20', 'font-bold', 'border', 'border-white/30');
+          btn.classList.add('opacity-70');
+        }
+      });
+      document.getElementById('tab-' + tabId).classList.remove('hidden-view');
+      const activeBtn = document.getElementById('tab-btn-' + tabId);
+      activeBtn.classList.remove('opacity-70');
+      activeBtn.classList.add('bg-white/20', 'font-bold', 'border', 'border-white/30');
+    };
+
+    window.showConfirmPopup = () => document.getElementById('confirm-popup').classList.remove('hidden-view');
+    window.saveRadioConfig = async () => {
+      const val = document.getElementById('twitch-input').value;
+      await setDoc(getDocRef('settings', 'radio'), { twitchUsername: val }, { merge: true });
+      document.getElementById('confirm-popup').classList.add('hidden-view');
+    };
+
+    window.handleAddEvent = async (e) => {
+      e.preventDefault();
+      const t = document.getElementById('event-title-input').value;
+      await addDoc(getPublicCol('events'), { title: t, isActive: true, timestamp: serverTimestamp() });
+      e.target.reset();
+    };
+
+    window.deleteEvent = async (id) => await deleteDoc(getDocRef('events', id));
+
+    window.handleAddAnnouncement = async (e) => {
+      e.preventDefault();
+      const t = document.getElementById('ann-title-input').value;
+      const d = document.getElementById('ann-desc-input').value;
+      await addDoc(getPublicCol('announcements'), { title: t, description: d, timestamp: serverTimestamp() });
+      e.target.reset();
+    };
+
+    window.deleteAnnouncement = async (id) => await deleteDoc(getDocRef('announcements', id));
+
+    window.setPrayerMode = async (mode) => {
+      await setDoc(getDocRef('settings', 'prayer_config'), { source: mode }, { merge: true });
+    };
+
+    function updatePrayerUI() {
+      const btnApi = document.getElementById('btn-mode-api');
+      const btnPdf = document.getElementById('btn-mode-pdf');
+      const txtSource = document.getElementById('prayer-source-text');
+      
+      if (state.prayerMode === 'api') {
+        btnApi.className = 'flex-1 p-6 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 transition-all';
+        btnPdf.className = 'flex-1 p-6 rounded-2xl border-2 border-white/10 glass-panel hover:bg-white/10 transition-all';
+        txtSource.innerText = 'Data: JAKIM (API)';
+      } else {
+        btnPdf.className = 'flex-1 p-6 rounded-2xl border-2 border-purple-400 bg-purple-500/20 transition-all';
+        btnApi.className = 'flex-1 p-6 rounded-2xl border-2 border-white/10 glass-panel hover:bg-white/10 transition-all';
+        txtSource.innerText = 'Data: AI PDF Extraction';
+      }
+    }
+
+    window.approveAdmin = async (id) => {
+      const admin = state.pendingAdmins.find(a => a.id === id);
+      if(!admin) return;
+      const genUser = admin.nama.toLowerCase().replace(/\s/g, '').substring(0,8) + Math.floor(Math.random()*100);
+      const genPass = Math.random().toString(36).slice(-8);
+      
+      await addDoc(getPublicCol('approved_admins'), { ...admin, username: genUser, password: genPass, status: 'approved' });
+      await deleteDoc(getDocRef('pending_admins', id));
+      
+      document.getElementById('gen-username').innerText = genUser;
+      document.getElementById('gen-password').innerText = genPass;
+      document.getElementById('creds-popup').classList.remove('hidden-view');
+    };
+
+    window.rejectAdmin = async (id) => await deleteDoc(getDocRef('pending_admins', id));
+
+    // --- 7. UTILITIES ---
+    let carouselInterval;
+    function startCarousel() {
+      clearInterval(carouselInterval);
+      if (state.announcements.length <= 1) return;
+      carouselInterval = setInterval(() => {
+        state.currentSlide = (state.currentSlide + 1) % state.announcements.length;
+        renderAnnouncements();
+      }, 5000);
+    }
+
+    function updateClock() {
+      const d = new Date();
+      document.getElementById('last-updated-text').innerText = `UPDATED ON ${d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} ${d.toLocaleDateString('en-MY', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+    }
+
+    // Start App
+    init();
+
+  </script>
+</body>
+</html>
